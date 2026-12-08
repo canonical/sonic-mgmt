@@ -512,28 +512,54 @@ class SonicHost(AnsibleHostBase):
         @summary: Read the programs of a container and their states
         @return: A container_processes.ContainerProcesses
         """
-        cmd = container_processes.build_status_command(container)
-        result = self.shell(cmd, module_ignore_errors=True, verbose=False)
-        result = self._retry_if_oci_exec_race(cmd, result)
-        return container_processes.parse_status_output(
-            container,
-            result.get("rc", 1),
-            result.get("stdout", ""),
-        )
+        try:
+            return self.get_process_tables([container])[container]
+        except RuntimeError as error:
+            table = container_processes.ContainerProcesses(container=container)
+            table._add_error(str(error))
+            return table
+
+    def get_process_tables(self, containers):
+        """
+        @summary: get_process_table() for several containers, read in two batches
+        @return: A dictionary of container name to container_processes.ContainerProcesses
+        """
+        return container_processes.read_process_tables(containers, self._run_process_commands,
+                                                       allow_bare_critical='201811' in self._os_version)
+
+    def _run_process_commands(self, cmds):
+        response = self.shell_cmds(cmds=cmds, continue_on_fail=True, module_ignore_errors=True, timeout=60,
+                                   verbose=False)
+        if response.get('unreachable') or not isinstance(response.get('results'), list):
+            raise RuntimeError("Unable to read the process tables on {}: {}".format(
+                self.hostname, response.get('msg') or 'shell_cmds returned no valid results list'))
+        results = [self._retry_if_oci_exec_race(cmd, result) for cmd, result in zip(cmds, response['results'])]
+        return [(result.get('rc', 1), result.get('stdout', '')) for result in results]
+
+    def get_container_backend(self, container):
+        """
+        @summary: Return 'pebble' or 'supervisord', whichever runs the programs of a container
+        """
+        result = self.shell(container_processes.build_inspect_command([container]),
+                            module_ignore_errors=True, verbose=False)
+        info = container_processes.parse_inspect_output(result.get('stdout', '')).get(container)
+        return info.backend if info else 'supervisord'
 
     def control_container_process(self, container, action, names, module_ignore_errors=False):
         """
         @summary: Start, stop or restart programs of a container
         @param names: Program names; a supervisord group prefix ('group:program') is accepted
         """
-        return self.shell(container_processes.build_control_command(container, action, names),
+        backend = self.get_container_backend(container)
+        return self.shell(container_processes.build_control_command(container, action, names, backend),
                           module_ignore_errors=module_ignore_errors)
 
     def signal_container_process(self, container, signal, names, module_ignore_errors=False):
         """
         @summary: Send a signal ('SIGHUP' or 'HUP') to programs of a container
         """
-        return self.shell(container_processes.build_signal_command(container, signal, names),
+        backend = self.get_container_backend(container)
+        return self.shell(container_processes.build_signal_command(container, signal, names, backend),
                           module_ignore_errors=module_ignore_errors)
 
     def get_critical_group_and_process_lists(self, container_name):
