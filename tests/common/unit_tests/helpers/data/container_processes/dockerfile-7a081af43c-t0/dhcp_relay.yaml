@@ -1,0 +1,21 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" dhcp_relay
+  rc: 0
+  stdout: |
+    /dhcp_relay||7901|["/usr/bin/docker_init.sh"]
+- cmd: docker exec dhcp_relay cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    group:dhcp-relay
+- cmd: docker exec dhcp_relay supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:37 AM
+    dhcp-relay:dhcp6relay            RUNNING   pid 76, uptime 0:03:23
+    dhcp-relay:dhcprelayd            RUNNING   pid 77, uptime 0:03:23
+    dhcpmon:dhcpmon-Vlan1000         RUNNING   pid 80, uptime 0:03:21
+    dhcpmon:dhcpmon-Vlan2000         RUNNING   pid 81, uptime 0:03:21
+    isc-dhcpv4-relay-Vlan1000        RUNNING   pid 78, uptime 0:03:23
+    isc-dhcpv4-relay-Vlan2000        RUNNING   pid 79, uptime 0:03:23
+    rsyslogd                         RUNNING   pid 23, uptime 0:03:45
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 28, uptime 0:03:43

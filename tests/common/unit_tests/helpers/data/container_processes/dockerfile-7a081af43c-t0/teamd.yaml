@@ -1,0 +1,20 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" teamd
+  rc: 0
+  stdout: |
+    /teamd||7446|["/usr/local/bin/supervisord"]
+- cmd: docker exec teamd cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |-
+    program:teammgrd
+    program:teamsyncd
+    program:tlm_teamd
+- cmd: docker exec teamd supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 26, uptime 0:03:55
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 69, uptime 0:03:53
+    teammgrd                         RUNNING   pid 27, uptime 0:03:55
+    teamsyncd                        RUNNING   pid 67, uptime 0:03:54
+    tlm_teamd                        RUNNING   pid 33, uptime 0:03:55
