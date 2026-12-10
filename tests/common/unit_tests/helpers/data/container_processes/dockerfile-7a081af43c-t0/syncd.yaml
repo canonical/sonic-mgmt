@@ -1,0 +1,16 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" syncd
+  rc: 0
+  stdout: |
+    /syncd||7494|["/usr/local/bin/supervisord"]
+- cmd: docker exec syncd cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:syncd
+- cmd: docker exec syncd supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 21, uptime 0:03:53
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 29, uptime 0:03:51
+    syncd                            RUNNING   pid 30, uptime 0:03:51

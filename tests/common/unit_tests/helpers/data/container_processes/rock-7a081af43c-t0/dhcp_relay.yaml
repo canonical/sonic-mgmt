@@ -1,0 +1,201 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" dhcp_relay
+  rc: 0
+  stdout: |
+    /dhcp_relay||10110|["/usr/bin/pebble","enter"]
+- cmd: docker exec dhcp_relay cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    group:dhcp-relay
+- cmd: docker exec dhcp_relay pebble services --format json
+  rc: 0
+  stdout: |
+    {"services":{"dhcp6relay":{"name":"dhcp6relay","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:47.728402149Z"},"dhcpmon-Vlan1000":{"name":"dhcpmon-Vlan1000","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:48.767497915Z"},"dhcpmon-Vlan2000":{"name":"dhcpmon-Vlan2000","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:49.802535593Z"},"dhcprelayd":{"name":"dhcprelayd","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:50.83685226Z"},"isc-dhcpv4-relay-Vlan1000":{"name":"isc-dhcpv4-relay-Vlan1000","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:45.65385727Z"},"isc-dhcpv4-relay-Vlan2000":{"name":"isc-dhcpv4-relay-Vlan2000","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:46.691132776Z"},"proc-exit-listener":{"name":"proc-exit-listener","startup":"enabled","current":"active","current-since":"2026-12-08T08:36:32.206118384Z"},"rsyslogd":{"name":"rsyslogd","startup":"enabled","current":"active","current-since":"2026-12-08T08:36:31.168887635Z"},"start":{"name":"start","startup":"enabled","current":"inactive","current-since":"2026-12-08T08:36:51.849245295Z"}}}
+- cmd: docker exec dhcp_relay pebble plan
+  rc: 0
+  stdout: |
+    services:
+        dhcp6relay:
+            override: replace
+            command: /usr/sbin/dhcp6relay
+            on-success: ignore
+            on-failure: shutdown
+        dhcpmon-Vlan1000:
+            override: replace
+            command: /usr/sbin/dhcpmon -id Vlan1000 -iu Vlan2000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 -im eth0
+        dhcpmon-Vlan2000:
+            override: replace
+            command: /usr/sbin/dhcpmon -id Vlan2000 -iu Vlan1000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 -im eth0
+        dhcprelayd:
+            override: replace
+            command: /usr/bin/dhcprelayd
+            on-success: ignore
+            on-failure: shutdown
+        isc-dhcpv4-relay-Vlan1000:
+            override: replace
+            command: /usr/sbin/dhcrelay -d -m discard -a %h:%p %P --name-alias-map-file /tmp/port-name-alias-map.txt -id Vlan1000 -iu Vlan2000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 192.0.0.1 192.0.0.2
+        isc-dhcpv4-relay-Vlan2000:
+            override: replace
+            command: /usr/sbin/dhcrelay -d -m discard -a %h:%p %P --name-alias-map-file /tmp/port-name-alias-map.txt -id Vlan2000 -iu Vlan1000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 192.0.0.3 192.0.0.4
+        proc-exit-listener:
+            startup: enabled
+            override: replace
+            command: /usr/bin/supervisor-proc-exit-listener-rs --pebble
+            after:
+                - rsyslogd
+            requires:
+                - rsyslogd
+            on-success: ignore
+        rsyslogd:
+            startup: enabled
+            override: replace
+            command: /usr/sbin/rsyslogd -n -iNONE
+        start:
+            startup: enabled
+            override: replace
+            command: /usr/bin/start.sh
+            on-success: ignore
+            on-failure: ignore
+    log-targets:
+        host-syslog:
+            type: syslog
+            location: udp://127.0.0.1:514/
+            services:
+                - all
+            override: replace
+- cmd: docker exec dhcp_relay ps -o pid=,args= --ppid 1
+  rc: 0
+  stdout: |2
+         18 /usr/sbin/rsyslogd -n -iNONE
+         45 /usr/bin/supervisor-proc-exit-listener-rs --pebble
+         86 /usr/sbin/dhcrelay -d -m discard -a %h:%p %P --name-alias-map-file /tmp/port-name-alias-map.txt -id Vlan1000 -iu Vlan2000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 192.0.0.1 192.0.0.2
+         94 /usr/sbin/dhcrelay -d -m discard -a %h:%p %P --name-alias-map-file /tmp/port-name-alias-map.txt -id Vlan2000 -iu Vlan1000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 192.0.0.3 192.0.0.4
+        105 /usr/sbin/dhcp6relay
+        113 /usr/sbin/dhcpmon -id Vlan1000 -iu Vlan2000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 -im eth0
+        128 /usr/sbin/dhcpmon -id Vlan2000 -iu Vlan1000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 -im eth0
+        144 /usr/bin/python3 /usr/bin/dhcprelayd
+- cmd: docker exec dhcp_relay sh -c "cat /etc/supervisor/conf.d/*.conf"
+  rc: 0
+  stdout: |
+    [supervisord]
+    logfile_maxbytes=1MB
+    logfile_backups=2
+    nodaemon=true
+
+    [eventlistener:dependent-startup]
+    command=python3 -m supervisord_dependent_startup
+    autostart=true
+    autorestart=unexpected
+    startretries=0
+    exitcodes=0,3
+    events=PROCESS_STATE
+    buffer_size=1024
+
+    [eventlistener:supervisor-proc-exit-listener]
+    command=/usr/bin/supervisor-proc-exit-listener-rs --container-name dhcp_relay
+    events=PROCESS_STATE_EXITED,PROCESS_STATE_RUNNING
+    autostart=true
+    autorestart=unexpected
+    buffer_size=1024
+
+    [program:rsyslogd]
+    command=/usr/sbin/rsyslogd -n -iNONE
+    priority=1
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+
+    [program:start]
+    command=/usr/bin/start.sh
+    priority=2
+    autostart=false
+    autorestart=false
+    startsecs=0
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=rsyslogd:running
+
+    [group:dhcp-relay]
+    programs=dhcprelayd,dhcp6relay
+
+    [program:isc-dhcpv4-relay-Vlan1000]
+    command=/usr/sbin/dhcrelay -d -m discard -a %%h:%%p %%P --name-alias-map-file /tmp/port-name-alias-map.txt -id Vlan1000 -iu Vlan2000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 192.0.0.1 192.0.0.2
+    priority=3
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=start:exited
+
+    [program:isc-dhcpv4-relay-Vlan2000]
+    command=/usr/sbin/dhcrelay -d -m discard -a %%h:%%p %%P --name-alias-map-file /tmp/port-name-alias-map.txt -id Vlan2000 -iu Vlan1000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 192.0.0.3 192.0.0.4
+    priority=3
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=start:exited
+
+
+    [program:dhcp6relay]
+    command=/usr/sbin/dhcp6relay
+    priority=3
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=start:exited
+
+    [group:dhcpmon]
+    programs=dhcpmon-Vlan1000,dhcpmon-Vlan2000
+
+    [program:dhcpmon-Vlan1000]
+    command=/usr/sbin/dhcpmon -id Vlan1000 -iu Vlan2000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 -im eth0
+    priority=4
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=isc-dhcpv4-relay-Vlan1000:running
+
+    [program:dhcpmon-Vlan2000]
+    command=/usr/sbin/dhcpmon -id Vlan2000 -iu Vlan1000 -iu PortChannel01 -iu PortChannel02 -iu PortChannel03 -iu PortChannel04 -im eth0
+    priority=4
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=isc-dhcpv4-relay-Vlan2000:running
+
+    [program:dhcprelayd]
+    command=/usr/local/bin/dhcprelayd
+    priority=3
+    autostart=false
+    autorestart=false
+    stdout_logfile=NONE
+    stdout_syslog=true
+    stderr_logfile=NONE
+    stderr_syslog=true
+    dependent_startup=true
+    dependent_startup_wait_for=start:exited

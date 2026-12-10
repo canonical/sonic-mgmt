@@ -1,0 +1,40 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" mgmt-framework
+  rc: 0
+  stdout: |
+    /mgmt-framework||13387|["/usr/bin/pebble","enter"]
+- cmd: docker exec mgmt-framework cat /etc/supervisor/critical_processes
+  rc: 1
+  stdout: ''
+- cmd: docker exec mgmt-framework pebble services --format json
+  rc: 0
+  stdout: |
+    {"services":{"rest-server":{"name":"rest-server","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:37.925407453Z"},"rsyslogd":{"name":"rsyslogd","startup":"enabled","current":"active","current-since":"2026-12-08T08:36:37.851439806Z"},"start":{"name":"start","startup":"enabled","current":"inactive","current-since":"2026-12-08T08:36:38.938468961Z"}}}
+- cmd: docker exec mgmt-framework pebble plan
+  rc: 0
+  stdout: |
+    services:
+        rest-server:
+            override: replace
+            command: /usr/bin/rest-server.sh
+        rsyslogd:
+            startup: enabled
+            override: replace
+            command: /usr/sbin/rsyslogd -n -iNONE
+        start:
+            startup: enabled
+            override: replace
+            command: /usr/bin/start.sh
+            on-success: ignore
+            on-failure: ignore
+    log-targets:
+        host-syslog:
+            type: syslog
+            location: udp://127.0.0.1:514/
+            services:
+                - all
+            override: replace
+- cmd: docker exec mgmt-framework ps -o pid=,args= --ppid 1
+  rc: 0
+  stdout: |2
+         16 /usr/sbin/rsyslogd -n -iNONE
+         35 /usr/sbin/rest_server -ui /rest_ui -logtostderr -client_auth user -cert /tmp/cert.pem -key /tmp/key.pem
