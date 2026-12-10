@@ -1,0 +1,18 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" snmp
+  rc: 0
+  stdout: |
+    /snmp||12965|["/usr/bin/docker-snmp-init.sh"]
+- cmd: docker exec snmp cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:snmpd
+    program:snmp-subagent
+- cmd: docker exec snmp supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 25, uptime 0:03:38
+    snmp-subagent                    RUNNING   pid 32, uptime 0:03:36
+    snmpd                            RUNNING   pid 30, uptime 0:03:38
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 31, uptime 0:03:36
