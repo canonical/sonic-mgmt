@@ -1,0 +1,16 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" gbsyncd
+  rc: 0
+  stdout: |
+    /gbsyncd||8730|["/usr/local/bin/supervisord"]
+- cmd: docker exec gbsyncd cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:gbsyncdmgrd
+- cmd: docker exec gbsyncd supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    gbsyncdmgrd                      EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 16, uptime 0:03:40
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 21, uptime 0:03:38

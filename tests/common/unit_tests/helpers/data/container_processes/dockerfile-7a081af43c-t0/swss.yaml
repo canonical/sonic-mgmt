@@ -1,0 +1,49 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" swss
+  rc: 0
+  stdout: |
+    /swss||6796|["/usr/bin/docker-init.sh"]
+- cmd: docker exec swss cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:orchagent
+    program:portsyncd
+    program:neighsyncd
+    program:fdbsyncd
+    program:vlanmgrd
+    program:intfmgrd
+    program:portmgrd
+    program:fabricmgrd
+    program:buffermgrd
+    program:vrfmgrd
+    program:nbrmgrd
+    program:vxlanmgrd
+    program:coppmgrd
+    program:tunnelmgrd
+- cmd: docker exec swss supervisorctl status
+  rc: 3
+  stdout: |
+    arp_update                       RUNNING   pid 134, uptime 0:03:42
+    buffermgrd                       RUNNING   pid 153, uptime 0:03:42
+    coppmgrd                         RUNNING   pid 110, uptime 0:03:47
+    countersyncd                     RUNNING   pid 228, uptime 0:03:42
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    enable_counters                  EXITED    Dec 08 08:39 AM
+    fabricmgrd                       RUNNING   pid 145, uptime 0:03:42
+    fdbsyncd                         RUNNING   pid 220, uptime 0:03:42
+    gearsyncd                        EXITED    Dec 08 08:36 AM
+    intfmgrd                         RUNNING   pid 141, uptime 0:03:42
+    nbrmgrd                          RUNNING   pid 174, uptime 0:03:42
+    ndppd                            RUNNING   pid 635, uptime 0:03:40
+    neighsyncd                       RUNNING   pid 137, uptime 0:03:42
+    orchagent                        RUNNING   pid 63, uptime 0:03:49
+    portmgrd                         RUNNING   pid 148, uptime 0:03:42
+    portsyncd                        RUNNING   pid 59, uptime 0:03:50
+    restore_neighbors                EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 49, uptime 0:03:52
+    supervisor-proc-exit-listener    RUNNING   pid 54, uptime 0:03:50
+    swssconfig                       EXITED    Dec 08 08:36 AM
+    tunnelmgrd                       RUNNING   pid 224, uptime 0:03:42
+    vlanmgrd                         RUNNING   pid 139, uptime 0:03:42
+    vrfmgrd                          RUNNING   pid 161, uptime 0:03:42
+    vxlanmgrd                        RUNNING   pid 202, uptime 0:03:42
+    wait_for_link                    EXITED    Dec 08 08:36 AM

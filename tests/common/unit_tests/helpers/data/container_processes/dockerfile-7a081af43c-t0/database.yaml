@@ -1,0 +1,19 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" database
+  rc: 0
+  stdout: |
+    /database||1058|["/usr/local/bin/docker-database-init.sh"]
+- cmd: docker exec database cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |+
+    program:redis
+    program:redis_bmp
+
+- cmd: docker exec database supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:35 AM
+    flushdb                          EXITED    Dec 08 08:40 AM
+    redis                            RUNNING   pid 57, uptime 0:05:13
+    redis_bmp                        RUNNING   pid 58, uptime 0:05:13
+    rsyslogd                         RUNNING   pid 108, uptime 0:05:12
+    supervisor-proc-exit-listener    RUNNING   pid 118, uptime 0:05:10

@@ -1,0 +1,15 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" radv
+  rc: 0
+  stdout: |
+    /radv||7850|["/usr/bin/docker-init.sh"]
+- cmd: docker exec radv cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:radvd
+- cmd: docker exec radv supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 28, uptime 0:03:50
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 33, uptime 0:03:48

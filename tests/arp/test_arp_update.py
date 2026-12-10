@@ -28,13 +28,14 @@ pytestmark = [
 
 @pytest.fixture
 def pause_arp_update(rand_selected_dut):
+    backend = rand_selected_dut.get_container_backend("swss")
     cmds = [
-        container_processes.build_control_command("swss", "stop", ["arp_update"]),
+        container_processes.build_control_command("swss", "stop", ["arp_update"], backend),
         "ip neigh flush all"
     ]
     rand_selected_dut.shell_cmds(cmds=cmds)
     yield
-    cmds[0] = container_processes.build_control_command("swss", "start", ["arp_update"])
+    cmds[0] = container_processes.build_control_command("swss", "start", ["arp_update"], backend)
     rand_selected_dut.shell_cmds(cmds=cmds)
 
 
