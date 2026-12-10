@@ -1,0 +1,27 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" bgp
+  rc: 0
+  stdout: |
+    /bgp||9375|["/usr/bin/docker_init.sh"]
+- cmd: docker exec bgp cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:zebra
+    program:staticd
+    program:bgpd
+    program:fpmsyncd
+    program:bgpcfgd
+- cmd: docker exec bgp supervisorctl status
+  rc: 3
+  stdout: |
+    bgpcfgd                          RUNNING   pid 65, uptime 0:03:39
+    bgpd                             RUNNING   pid 58, uptime 0:03:39
+    bgpmon                           RUNNING   pid 66, uptime 0:03:39
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    fpmsyncd                         RUNNING   pid 67, uptime 0:03:39
+    mgmtd                            RUNNING   pid 40, uptime 0:03:41
+    rsyslogd                         RUNNING   pid 35, uptime 0:03:41
+    sharpd                           STOPPED   Not started
+    staticd                          RUNNING   pid 57, uptime 0:03:39
+    supervisor-proc-exit-listener    RUNNING   pid 54, uptime 0:03:39
+    zebra                            RUNNING   pid 41, uptime 0:03:41
+    zsocket                          EXITED    Dec 08 08:36 AM

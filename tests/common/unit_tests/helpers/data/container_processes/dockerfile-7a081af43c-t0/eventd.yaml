@@ -1,0 +1,17 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" eventd
+  rc: 0
+  stdout: |
+    /eventd||9967|["/usr/local/bin/supervisord"]
+- cmd: docker exec eventd cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:eventd
+- cmd: docker exec eventd supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    eventd                           RUNNING   pid 26, uptime 0:03:40
+    eventdb                          EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 16, uptime 0:03:43
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 21, uptime 0:03:41

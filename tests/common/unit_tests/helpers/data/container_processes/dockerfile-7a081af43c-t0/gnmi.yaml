@@ -1,0 +1,17 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" gnmi
+  rc: 0
+  stdout: |
+    /gnmi|host|11083|["/usr/local/bin/supervisord"]
+- cmd: docker exec gnmi cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:gnmi-native
+- cmd: docker exec gnmi supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    dialout                          RUNNING   pid 13088, uptime 0:03:35
+    gnmi-native                      RUNNING   pid 12270, uptime 0:03:38
+    rsyslogd                         RUNNING   pid 11970, uptime 0:03:41
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 12243, uptime 0:03:39
