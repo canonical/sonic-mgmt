@@ -1,0 +1,21 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" lldp
+  rc: 0
+  stdout: |
+    /lldp||11365|["/usr/bin/docker-lldp-init.sh"]
+- cmd: docker exec lldp cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:lldpd
+    program:lldp-syncd
+    program:lldpmgrd
+- cmd: docker exec lldp supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    lldp-syncd                       RUNNING   pid 38, uptime 0:03:35
+    lldpd                            RUNNING   pid 32, uptime 0:03:37
+    lldpmgrd                         RUNNING   pid 42, uptime 0:03:33
+    rsyslogd                         RUNNING   pid 18, uptime 0:03:41
+    start                            EXITED    Dec 08 08:36 AM
+    supervisor-proc-exit-listener    RUNNING   pid 23, uptime 0:03:39
+    waitfor_lldp_ready               EXITED    Dec 08 08:36 AM

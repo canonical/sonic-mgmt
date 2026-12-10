@@ -1,0 +1,14 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" mgmt-framework
+  rc: 0
+  stdout: |
+    /mgmt-framework||11658|["/usr/local/bin/supervisord"]
+- cmd: docker exec mgmt-framework cat /etc/supervisor/critical_processes
+  rc: 1
+  stdout: ''
+- cmd: docker exec mgmt-framework supervisorctl status
+  rc: 3
+  stdout: |
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    rest-server                      RUNNING   pid 22, uptime 0:03:41
+    rsyslogd                         RUNNING   pid 17, uptime 0:03:41
+    start                            EXITED    Dec 08 08:36 AM

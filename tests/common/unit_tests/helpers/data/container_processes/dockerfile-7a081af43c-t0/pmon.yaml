@@ -1,0 +1,15 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" pmon
+  rc: 0
+  stdout: |
+    /pmon||11961|["/usr/bin/docker_init.sh"]
+- cmd: docker exec pmon cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: ''
+- cmd: docker exec pmon supervisorctl status
+  rc: 3
+  stdout: |
+    chassis_db_init                  EXITED    Dec 08 08:36 AM
+    dependent-startup                EXITED    Dec 08 08:36 AM
+    rsyslogd                         RUNNING   pid 23, uptime 0:03:40
+    stormond                         RUNNING   pid 32, uptime 0:03:38
+    supervisor-proc-exit-listener    RUNNING   pid 28, uptime 0:03:38

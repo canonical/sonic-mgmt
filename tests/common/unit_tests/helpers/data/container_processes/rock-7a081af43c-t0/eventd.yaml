@@ -1,0 +1,53 @@
+- cmd: docker inspect -f "{{.Name}}|{{.HostConfig.PidMode}}|{{.State.Pid}}|{{json .Config.Entrypoint}}" eventd
+  rc: 0
+  stdout: |
+    /eventd||9019|["/usr/bin/pebble","enter"]
+- cmd: docker exec eventd cat /etc/supervisor/critical_processes
+  rc: 0
+  stdout: |
+    program:eventd
+- cmd: docker exec eventd pebble services --format json
+  rc: 0
+  stdout: |
+    {"services":{"eventd":{"name":"eventd","startup":"disabled","current":"active","current-since":"2026-12-08T08:36:28.303136415Z"},"proc-exit-listener":{"name":"proc-exit-listener","startup":"enabled","current":"active","current-since":"2026-12-08T08:36:29.289404599Z"},"rsyslogd":{"name":"rsyslogd","startup":"enabled","current":"active","current-since":"2026-12-08T08:36:28.269711258Z"},"start":{"name":"start","startup":"enabled","current":"inactive","current-since":"2026-12-08T08:36:29.317323746Z"}}}
+- cmd: docker exec eventd pebble plan
+  rc: 0
+  stdout: |
+    services:
+        eventd:
+            override: replace
+            command: /usr/bin/eventd
+            on-success: ignore
+            on-failure: shutdown
+        proc-exit-listener:
+            startup: enabled
+            override: replace
+            command: /usr/bin/supervisor-proc-exit-listener-rs --pebble
+            after:
+                - rsyslogd
+            requires:
+                - rsyslogd
+            on-success: ignore
+        rsyslogd:
+            startup: enabled
+            override: replace
+            command: /usr/sbin/rsyslogd -n -iNONE
+        start:
+            startup: enabled
+            override: replace
+            command: /usr/bin/start.sh
+            on-success: ignore
+            on-failure: ignore
+    log-targets:
+        host-syslog:
+            type: syslog
+            location: udp://127.0.0.1:514/
+            services:
+                - all
+            override: replace
+- cmd: docker exec eventd ps -o pid=,args= --ppid 1
+  rc: 0
+  stdout: |2
+         24 /usr/sbin/rsyslogd -n -iNONE
+         36 /usr/bin/eventd
+         54 /usr/bin/supervisor-proc-exit-listener-rs --pebble
