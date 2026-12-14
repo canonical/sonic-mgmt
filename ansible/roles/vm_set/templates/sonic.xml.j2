@@ -1,5 +1,13 @@
 <domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
   <name>{{ dut_name }}</name>
+{% if ansible_architecture == 'aarch64' %}
+  <memory unit='GiB'>6</memory>
+  <currentMemory unit='GiB'>6</currentMemory>
+  <vcpu placement='static'>4</vcpu>
+  <cpu mode='host-passthrough' check='none'>
+    <topology sockets='1' dies='1' cores='4' threads='1'/>
+  </cpu>
+{% else %}
 {% if hwsku  == 'msft_four_asic_vs' %}
   <memory unit='GB'>8</memory>
   <vcpu placement='static'>10</vcpu>
@@ -54,23 +62,38 @@
   </cpu>
 {% endif %}
   <cpu mode='host-model' check='partial'/>
+{% endif %}
   <resource>
     <partition>/machine</partition>
   </resource>
   <os>
+{% if ansible_architecture == 'aarch64' %}
+    <type arch='aarch64' machine='virt'>hvm</type>
+    <loader readonly='yes' type='pflash'>{{ vm_aarch64_uefi_code | default('/usr/share/AAVMF/AAVMF_CODE.no-secboot.fd') }}</loader>
+    <nvram template='{{ vm_aarch64_uefi_vars | default('/usr/share/AAVMF/AAVMF_VARS.fd') }}'/>
+{% else %}
     <type arch='x86_64' machine='q35'>hvm</type>
+{% endif %}
     <boot dev='hd'/>
   </os>
   <features>
     <acpi/>
+{% if ansible_architecture == 'aarch64' %}
+    <gic version='3'/>
+{% else %}
     <apic/>
+{% endif %}
   </features>
   <clock offset='utc'/>
   <on_poweroff>destroy</on_poweroff>
   <on_reboot>restart</on_reboot>
   <on_crash>restart</on_crash>
   <devices>
+{% if ansible_architecture == 'aarch64' %}
+    <emulator>/usr/bin/qemu-system-aarch64</emulator>
+{% else %}
     <emulator>/usr/bin/qemu-system-x86_64</emulator>
+{% endif %}
     <disk type='file' device='disk'>
       <driver name='qemu' type='qcow2' cache='writeback'/>
       <source file='{{ disk_image }}'/>
@@ -107,12 +130,19 @@
         <mtu size='{{ fp_mtu_size }}' />
     </interface>
 {% endfor %}
+{% if ansible_architecture == 'aarch64' %}
+    <controller type='usb' index='0' model='qemu-xhci'/>
+    <memballoon model='virtio'/>
+{% else %}
     <controller type='usb' index='0'/>
     <memballoon model='virtio'>
       <alias name='balloon0'/>
       <address type='pci' domain='0x0000' bus='0x00' slot='0x04' function='0x0'/>
     </memballoon>
+{% endif %}
     <watchdog model='i6300esb'/>
   </devices>
+{% if vm_seclabel | default(true) | bool %}
   <seclabel type='dynamic' model='apparmor' relabel='yes'/>
+{% endif %}
 </domain>
